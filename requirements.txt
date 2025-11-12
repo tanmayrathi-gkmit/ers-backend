@@ -1,0 +1,13 @@
+Django==5.2.8
+djangorestframework==3.16.1
+djangorestframework-simplejwt==5.5.1
+psycopg2-binary==2.9.11
+django-cors-headers==4.3.1
+python-dotenv==1.2.1
+drf-spectacular==0.29.0
+gunicorn==22.0.0
+black==25.11.0
+isort==7.0.0
+flake8==7.3.0
+pytest==9.0.0
+pytest-django==4.11.1
