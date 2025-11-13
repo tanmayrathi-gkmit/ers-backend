@@ -15,7 +15,7 @@ User = get_user_model()
 class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.filter(deleted_at__isnull=True).order_by("id")
     serializer_class = UserSerializer
-
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options', 'trace']
     def get_permissions(self):
         if self.action in [
             "create",
