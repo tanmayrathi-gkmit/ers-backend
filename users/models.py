@@ -1,3 +1,4 @@
+import uuid
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
@@ -28,7 +29,7 @@ class CustomUserManager(UserManager):
 
 
 class User(AbstractUser):
-
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     emp_id = models.CharField(max_length=10, blank=True, null=True)
     email = models.EmailField(unique=True)
     role = models.CharField(max_length=32, default=Role.EMPLOYEE,)
