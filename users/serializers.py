@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from rest_framework import serializers
+from .models import Role
 
 User = get_user_model()
 
@@ -32,6 +33,15 @@ class UserCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("username", "emp_id", "email", "role", "password", "confirm_password")
+
+    def validate_role(self, value):
+        """Normalize and verify role using StrEnum."""
+        value = value.lower()
+        try:
+            return Role(value).value 
+        except ValueError:
+            valid = [r.value for r in Role]
+            raise serializers.ValidationError(f"Invalid role. Allowed: {valid}")
 
     def validate(self, attrs):
         if attrs["password"] != attrs["confirm_password"]:

@@ -2,7 +2,12 @@ from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
 from django.utils import timezone
 
-from .utils import Role
+from enum import StrEnum
+
+class Role(StrEnum):
+    ADMIN = "admin"
+    EMPLOYEE = "employee"
+
 
 
 class CustomUserManager(UserManager):
@@ -26,7 +31,7 @@ class User(AbstractUser):
 
     emp_id = models.CharField(max_length=10, blank=True, null=True)
     email = models.EmailField(unique=True)
-    role = models.CharField(max_length=10, choices=Role.choices, default=Role.EMPLOYEE)
+    role = models.CharField(max_length=32, default=Role.EMPLOYEE,)
 
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(auto_now=True)

@@ -1,6 +1,6 @@
 from rest_framework.permissions import BasePermission
 
-from .utils import Role
+from .models import Role
 
 
 class IsAdminRole(BasePermission):
