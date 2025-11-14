@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from rest_framework import serializers
 
 User = get_user_model()
@@ -39,11 +40,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
         validated_data.pop("confirm_password")
-        password = validated_data.pop("password")
-        user = User.objects.create_user(**validated_data)
-        user.set_password(password)
-        user.save()
+        with transaction.atomic():
+            user = User.objects.create_user(**validated_data)
         return user
+
 
 
 class ChangePasswordSerializer(serializers.Serializer):
