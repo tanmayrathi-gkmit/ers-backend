@@ -18,7 +18,7 @@ class CustomUserAdmin(UserAdmin):
     )
     list_filter = ("role", "is_active", "is_staff")
     search_fields = ("username", "email", "emp_id")
-    ordering = ("id",)
+    ordering = ("username",)
 
     fieldsets = (
         (None, {"fields": ("username", "emp_id", "email", "password", "role")}),
