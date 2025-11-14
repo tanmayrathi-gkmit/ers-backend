@@ -1,5 +1,6 @@
-from django.urls import path
+from django.urls import path, include
 from .views import health_check
 urlpatterns = [
-    path("api/health-check/", health_check)
+    path("health-check/", health_check),
+    path("", include("users.urls")),
 ]
