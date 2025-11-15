@@ -1,4 +1,4 @@
-from common.base import SoftDeleteBaseModel
+from reimbursements.common.base import SoftDeleteBaseModel
 from django.conf import settings
 from django.db import models
 
