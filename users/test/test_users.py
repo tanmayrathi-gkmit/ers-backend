@@ -152,7 +152,7 @@ def test_soft_delete_user(api_client, admin_user, admin_token, db):
         username="todelete", email="todelete@example.com", password="DeleteMe123!"
     )
 
-    delete_url = reverse("users-detail", kwargs={"pk": user.pk})
+    delete_url = reverse("users-detail", kwargs={"id": user.pk})
     resp = api_client.delete(delete_url)
 
     assert resp.status_code == 200
