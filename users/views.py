@@ -16,7 +16,8 @@ class UserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.filter(deleted_at__isnull=True).order_by("created_at")
     serializer_class = UserSerializer
     lookup_field = "id"
-    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options', 'trace']
+    http_method_names = ["get", "post", "patch", "delete", "head", "options", "trace"]
+
     def get_permissions(self):
         if self.action in [
             "create",
@@ -28,7 +29,7 @@ class UserViewSet(viewsets.ModelViewSet):
         ]:
             return [IsAuthenticated(), IsAdminRole()]
 
-        if self.action in ["me", "change_password"]:
+        if self.action in ["profile", "change_password"]:
             return [IsAuthenticated()]
 
         return [IsAuthenticated()]
@@ -42,32 +43,51 @@ class UserViewSet(viewsets.ModelViewSet):
             return UserCreateSerializer
         return UserSerializer
 
-    @action(detail=False, methods=["get"])
-    def me(self, request):
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="profile",
+    )
+    def profile(self, request, id=None):
         """
-        Retrieve and return the currently authenticated user's information.
+        GET /api/users/<id>/profile/
+        Return the profile of the user identified by <id>.
         """
-        serializer = UserSerializer(request.user)
+        user = self.get_object()
+        serializer = UserSerializer(user)
         return Response(serializer.data)
 
-    @action(detail=False, methods=["post"])
-    def change_password(self, request):
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="change-password",  
+    )
+    def change_password(self, request, id=None): 
         """
-        Allow the authenticated user to change their password after validating the old password.
+        POST /api/users/<id>/change-password/
+        Only the user themselves can change their own password.
         """
+        target_user = self.get_object()
+
+        # Users cannot change other users’ passwords
+        if request.user != target_user:
+            return Response(
+                {"detail": "You can only change your own password."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = ChangePasswordSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = request.user
-        if not user.check_password(serializer.validated_data["old_password"]):
+        if not target_user.check_password(serializer.validated_data["old_password"]):
             return Response(
                 {"detail": "Old password incorrect."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user.set_password(serializer.validated_data["new_password"])
-        user.save()
+        target_user.set_password(serializer.validated_data["new_password"])
+        target_user.save()
+
         return Response({"detail": "Password changed successfully."})
 
     def destroy(self, request, *args, **kwargs):
