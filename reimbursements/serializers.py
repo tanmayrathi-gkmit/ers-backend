@@ -10,7 +10,7 @@ class RequestSerializer(serializers.ModelSerializer):
     - Enforce business rules (submit requires >=1 expense, allowed status transitions).
     - NOT responsible for 'who' may do the action (permission classes handle that).
     """
-
+    user = serializers.CharField(source="user.username", read_only=True)
     class Meta:
         model = Request
         fields = (
@@ -24,7 +24,7 @@ class RequestSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = ("id", "created_at", "updated_at", "user")
+        read_only_fields = ("id", "created_at", "updated_at")
 
     def validate_status(self, value):
         if value is None:
