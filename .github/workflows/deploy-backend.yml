@@ -23,6 +23,7 @@ jobs:
           script: |
             set -e
             cd /home/ubuntu/ers-backend
+            git config --global --add safe.directory /home/ubuntu/ers-backend
             if [ -f "venv/bin/activate" ]; then
               source venv/bin/activate
             else
