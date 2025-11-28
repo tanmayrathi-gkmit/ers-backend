@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import Request, Expense
+
+from .models import Expense, Request
 
 admin.site.register(Request)
 admin.site.register(Expense)

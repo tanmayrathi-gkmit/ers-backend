@@ -2,10 +2,10 @@ from rest_framework import viewsets
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 
-from reimbursements.models import Request, Expense
-from reimbursements.serializers import RequestSerializer, ExpenseSerializer
-from reimbursements.permissions import RequestPermission, ExpensePermission
 from reimbursements.common.choices import RequestStatus
+from reimbursements.models import Expense, Request
+from reimbursements.permissions import ExpensePermission, RequestPermission
+from reimbursements.serializers import ExpenseSerializer, RequestSerializer
 
 
 class RequestViewSet(viewsets.ModelViewSet):
@@ -16,9 +16,10 @@ class RequestViewSet(viewsets.ModelViewSet):
     - Business rules (status transitions, date checks, submit-requires-expense)
       are enforced inside the serializer.
     """
+
     serializer_class = RequestSerializer
     permission_classes = [IsAuthenticated, RequestPermission]
-    http_method_names = ["get", "post", "patch", "delete"]  
+    http_method_names = ["get", "post", "patch", "delete"]
 
     def get_queryset(self):
         user = self.request.user
@@ -46,9 +47,10 @@ class ExpenseViewSet(viewsets.ModelViewSet):
     - Uses ExpensePermission to enforce who can view/create/modify/delete.
     - Serializer receives parent_request in context for validation.
     """
+
     serializer_class = ExpenseSerializer
     permission_classes = [IsAuthenticated, ExpensePermission]
-    http_method_names = ["get", "post", "patch", "delete"] 
+    http_method_names = ["get", "post", "patch", "delete"]
 
     def get_parent_request(self):
         request_pk = self.kwargs.get("request_pk")
@@ -61,7 +63,9 @@ class ExpenseViewSet(viewsets.ModelViewSet):
         if not parent_request:
             return Expense.objects.none()
 
-        qs = Expense.objects.filter(deleted_at__isnull=True, request_id=parent_request.id)
+        qs = Expense.objects.filter(
+            deleted_at__isnull=True, request_id=parent_request.id
+        )
 
         user = self.request.user
         if user.is_admin:

@@ -1,6 +1,6 @@
 import pytest
-from reimbursements.models import Request
 
+from reimbursements.models import Request
 
 
 @pytest.mark.django_db

@@ -60,9 +60,9 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(
         detail=True,
         methods=["post"],
-        url_path="change-password",  
+        url_path="change-password",
     )
-    def change_password(self, request, id=None): 
+    def change_password(self, request, id=None):
         """
         POST /api/users/<id>/change-password/
         Only the user themselves can change their own password.

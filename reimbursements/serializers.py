@@ -1,6 +1,7 @@
 from rest_framework import serializers
-from reimbursements.models import Request, Expense
-from reimbursements.common.choices import RequestStatus, ExpenseCategory
+
+from reimbursements.common.choices import ExpenseCategory, RequestStatus
+from reimbursements.models import Expense, Request
 
 
 class RequestSerializer(serializers.ModelSerializer):
@@ -10,7 +11,9 @@ class RequestSerializer(serializers.ModelSerializer):
     - Enforce business rules (submit requires >=1 expense, allowed status transitions).
     - NOT responsible for 'who' may do the action (permission classes handle that).
     """
+
     user = serializers.CharField(source="user.username", read_only=True)
+
     class Meta:
         model = Request
         fields = (
@@ -49,15 +52,25 @@ class RequestSerializer(serializers.ModelSerializer):
 
         if instance:
             current_status = instance.status
-            
-            if current_status == RequestStatus.DRAFT.value and new_status == RequestStatus.SUBMITTED.value:
+
+            if (
+                current_status == RequestStatus.DRAFT.value
+                and new_status == RequestStatus.SUBMITTED.value
+            ):
                 if instance.expenses.filter(deleted_at__isnull=True).count() == 0:
                     raise serializers.ValidationError(
                         "You must add at least one expense before submitting this request."
                     )
 
-            if current_status == RequestStatus.SUBMITTED.value and new_status != current_status:
-                allowed = {RequestStatus.APPROVED.value, RequestStatus.REJECTED.value, RequestStatus.SUBMITTED.value}
+            if (
+                current_status == RequestStatus.SUBMITTED.value
+                and new_status != current_status
+            ):
+                allowed = {
+                    RequestStatus.APPROVED.value,
+                    RequestStatus.REJECTED.value,
+                    RequestStatus.SUBMITTED.value,
+                }
                 if new_status not in allowed:
                     raise serializers.ValidationError(
                         "Submitted requests can only transition to approved or rejected."
@@ -109,19 +122,29 @@ class ExpenseSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
-        parent_request = self.context.get("parent_request") or getattr(self.instance, "request", None)
+        parent_request = self.context.get("parent_request") or getattr(
+            self.instance, "request", None
+        )
         if not parent_request:
             raise serializers.ValidationError("Parent request not found.")
 
-        expense_dt = attrs.get("expense_datetime", getattr(self.instance, "expense_datetime", None))
+        expense_dt = attrs.get(
+            "expense_datetime", getattr(self.instance, "expense_datetime", None)
+        )
         if expense_dt:
             expense_date = expense_dt.date()
-            if not (parent_request.start_date <= expense_date <= parent_request.end_date):
-                raise serializers.ValidationError({
-                    "expense_datetime": "Expense date must be within the request's start and end dates."
-                })
+            if not (
+                parent_request.start_date <= expense_date <= parent_request.end_date
+            ):
+                raise serializers.ValidationError(
+                    {
+                        "expense_datetime": "Expense date must be within the request's start and end dates."
+                    }
+                )
 
         if parent_request.status != RequestStatus.DRAFT.value:
-            raise serializers.ValidationError("Cannot modify expenses once request is submitted.")
+            raise serializers.ValidationError(
+                "Cannot modify expenses once request is submitted."
+            )
 
         return attrs

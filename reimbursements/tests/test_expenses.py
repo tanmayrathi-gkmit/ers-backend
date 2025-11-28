@@ -1,5 +1,6 @@
 import pytest
-from reimbursements.models import Request, Expense
+
+from reimbursements.models import Expense, Request
 
 
 @pytest.mark.django_db

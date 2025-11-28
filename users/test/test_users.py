@@ -46,9 +46,6 @@ def employee_token(employee_user):
     return str(refresh.access_token)
 
 
-
-
-
 def test_admin_can_login(api_client, admin_user):
     url = reverse("login")
     resp = api_client.post(url, {"username": "admin1", "password": "AdminPass123!"})
@@ -102,8 +99,6 @@ def test_employee_cannot_create_user(api_client, employee_token):
     assert not User.objects.filter(username="blockeduser").exists()
 
 
-
-
 def test_admin_can_list_users(api_client, admin_token):
     api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {admin_token}")
 
@@ -111,7 +106,7 @@ def test_admin_can_list_users(api_client, admin_token):
     resp = api_client.get(url)
 
     assert resp.status_code == 200
-    assert len(resp.data) >= 1  
+    assert len(resp.data) >= 1
 
 
 def test_employee_cannot_list_users(api_client, employee_token):
@@ -121,8 +116,6 @@ def test_employee_cannot_list_users(api_client, employee_token):
     resp = api_client.get(url)
 
     assert resp.status_code in (403, 401)
-
-
 
 
 def test_user_can_change_password(api_client, employee_user, employee_token):
@@ -147,7 +140,6 @@ def test_user_can_change_password(api_client, employee_user, employee_token):
 def test_soft_delete_user(api_client, admin_user, admin_token, db):
     api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {admin_token}")
 
-
     user = User.objects.create_user(
         username="todelete", email="todelete@example.com", password="DeleteMe123!"
     )
@@ -161,19 +153,16 @@ def test_soft_delete_user(api_client, admin_user, admin_token, db):
     assert user.deleted_at is not None
     assert user.is_active is False
 
-
     list_url = reverse("users-list")
     resp = api_client.get(list_url)
     usernames = [u["username"] for u in resp.data]
 
     assert "todelete" not in usernames
 
-
     api_client.credentials()
     login_url = reverse("login")
     resp = api_client.post(
         login_url, {"username": "todelete", "password": "DeleteMe123!"}
     )
-
 
     assert resp.status_code in (400, 401)

@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from rest_framework import serializers
+
 from .models import Role
 
 User = get_user_model()
@@ -38,7 +39,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
         """Normalize and verify role using StrEnum."""
         value = value.lower()
         try:
-            return Role(value).value 
+            return Role(value).value
         except ValueError:
             valid = [r.value for r in Role]
             raise serializers.ValidationError(f"Invalid role. Allowed: {valid}")
@@ -53,7 +54,6 @@ class UserCreateSerializer(serializers.ModelSerializer):
         with transaction.atomic():
             user = User.objects.create_user(**validated_data)
         return user
-
 
 
 class ChangePasswordSerializer(serializers.Serializer):

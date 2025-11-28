@@ -1,6 +1,8 @@
-from reimbursements.common.base import SoftDeleteBaseModel
 from django.conf import settings
 from django.db import models
+
+from reimbursements.common.base import SoftDeleteBaseModel
+
 
 class Request(SoftDeleteBaseModel):
 
@@ -26,6 +28,7 @@ class Request(SoftDeleteBaseModel):
 
     def __str__(self):
         return f"{self.title} ({self.status})"
+
 
 class Expense(SoftDeleteBaseModel):
 

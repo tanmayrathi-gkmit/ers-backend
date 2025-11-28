@@ -1,6 +1,7 @@
-from rest_framework.permissions import BasePermission, SAFE_METHODS
-from reimbursements.models import Request
+from rest_framework.permissions import SAFE_METHODS, BasePermission
+
 from reimbursements.common.choices import RequestStatus
+from reimbursements.models import Request
 
 
 class RequestPermission(BasePermission):
@@ -23,7 +24,7 @@ class RequestPermission(BasePermission):
     def has_permission(self, request, view):
         if not request.user or not request.user.is_authenticated:
             return False
-        
+
         if view.action in ("list", "create"):
             return True
         return True
@@ -48,7 +49,7 @@ class RequestPermission(BasePermission):
         if method in ("PATCH", "PUT"):
             if obj.status == RequestStatus.DRAFT.value:
                 return True
-            incoming_keys = set(getattr(request, "data", {}) .keys())
+            incoming_keys = set(getattr(request, "data", {}).keys())
 
             if incoming_keys == {"status"}:
                 incoming_status = str(request.data.get("status", "")).lower()
@@ -83,7 +84,9 @@ class ExpensePermission(BasePermission):
         if not request_pk:
             return None
         try:
-            return Request.objects.filter(id=request_pk, deleted_at__isnull=True).first()
+            return Request.objects.filter(
+                id=request_pk, deleted_at__isnull=True
+            ).first()
         except Exception:
             return None
 
@@ -104,8 +107,10 @@ class ExpensePermission(BasePermission):
 
         if view.action == "create":
             if user.is_admin:
-                return False  
-            return parent.user_id == user.id and parent.status == RequestStatus.DRAFT.value
+                return False
+            return (
+                parent.user_id == user.id and parent.status == RequestStatus.DRAFT.value
+            )
         return True
 
     def has_object_permission(self, request, view, obj):
@@ -115,11 +120,11 @@ class ExpensePermission(BasePermission):
 
         if not parent:
             return False
-        
+
         if user.is_admin:
             if method in SAFE_METHODS:
                 return parent.status != RequestStatus.DRAFT.value
-            return False  
+            return False
 
         if parent.user_id != user.id:
             return False
