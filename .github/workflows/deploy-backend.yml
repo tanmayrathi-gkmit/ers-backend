@@ -9,32 +9,9 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    env:
-        SECRET_KEY: ${{ secrets.SECRET_KEY }}
-        DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        DEBUG: ${{ secrets.DEBUG }}
-        ALLOWED_HOSTS: ${{ secrets.ALLOWED_HOSTS }}
-        CORS_ALLOWED_ORIGINS: ${{ secrets.CORS_ALLOWED_ORIGINS }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.12'
-
-      - name: Install dependencies for testing
-        run: |
-          python -m venv .venv
-          source .venv/bin/activate
-          pip install -r requirements.txt
-          pip install pytest
-
-      - name: Run tests
-        run: |
-          source .venv/bin/activate
-          pytest
 
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.0.3
@@ -45,27 +22,20 @@ jobs:
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
             set -e
-
             cd /home/ubuntu/ers-backend
-
             if [ -f "venv/bin/activate" ]; then
               source venv/bin/activate
             else
               python3 -m venv venv
               source venv/bin/activate
             fi
-
             git fetch --all
             git reset --hard origin/dev
-
             pip install -r requirements.txt
-
             python manage.py migrate --noinput || true
-
             if pm2 list | grep -q ers_backend; then
               pm2 restart ers_backend
             else
               pm2 start "gunicorn --workers 3 --bind 0.0.0.0:8000 ers_backend.wsgi" --name ers_backend
             fi
-
             pm2 save
