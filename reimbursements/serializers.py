@@ -54,8 +54,8 @@ class RequestSerializer(serializers.ModelSerializer):
             current_status = instance.status
 
             if (
-                current_status == RequestStatus.DRAFT.value
-                and new_status == RequestStatus.SUBMITTED.value
+                current_status == RequestStatus.DRAFT
+                and new_status == RequestStatus.SUBMITTED
             ):
                 if instance.expenses.filter(deleted_at__isnull=True).count() == 0:
                     raise serializers.ValidationError(
@@ -63,13 +63,13 @@ class RequestSerializer(serializers.ModelSerializer):
                     )
 
             if (
-                current_status == RequestStatus.SUBMITTED.value
+                current_status == RequestStatus.SUBMITTED
                 and new_status != current_status
             ):
                 allowed = {
-                    RequestStatus.APPROVED.value,
-                    RequestStatus.REJECTED.value,
-                    RequestStatus.SUBMITTED.value,
+                    RequestStatus.APPROVED,
+                    RequestStatus.REJECTED,
+                    RequestStatus.SUBMITTED,
                 }
                 if new_status not in allowed:
                     raise serializers.ValidationError(
@@ -142,7 +142,7 @@ class ExpenseSerializer(serializers.ModelSerializer):
                     }
                 )
 
-        if parent_request.status != RequestStatus.DRAFT.value:
+        if parent_request.status != RequestStatus.DRAFT:
             raise serializers.ValidationError(
                 "Cannot modify expenses once request is submitted."
             )
