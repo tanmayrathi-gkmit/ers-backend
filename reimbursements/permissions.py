@@ -34,7 +34,7 @@ class RequestPermission(BasePermission):
         method = request.method
         if method in SAFE_METHODS:
             if user.is_admin:
-                return obj.status != RequestStatus.DRAFT.value
+                return obj.status != RequestStatus.DRAFT
             return obj.user_id == user.id
 
         if user.is_admin:
@@ -44,18 +44,18 @@ class RequestPermission(BasePermission):
             return False
 
         if method == "DELETE":
-            return obj.status == RequestStatus.DRAFT.value
+            return obj.status == RequestStatus.DRAFT
 
         if method in ("PATCH", "PUT"):
-            if obj.status == RequestStatus.DRAFT.value:
+            if obj.status == RequestStatus.DRAFT:
                 return True
             incoming_keys = set(getattr(request, "data", {}).keys())
 
             if incoming_keys == {"status"}:
                 incoming_status = str(request.data.get("status", "")).lower()
                 return (
-                    obj.status == RequestStatus.DRAFT.value
-                    and incoming_status == RequestStatus.SUBMITTED.value
+                    obj.status == RequestStatus.DRAFT
+                    and incoming_status == RequestStatus.SUBMITTED
                 )
 
             return False
@@ -102,14 +102,14 @@ class ExpensePermission(BasePermission):
         method = request.method
         if view.action == "list" or method in SAFE_METHODS:
             if user.is_admin:
-                return parent.status != RequestStatus.DRAFT.value
+                return parent.status != RequestStatus.DRAFT
             return parent.user_id == user.id
 
         if view.action == "create":
             if user.is_admin:
                 return False
             return (
-                parent.user_id == user.id and parent.status == RequestStatus.DRAFT.value
+                parent.user_id == user.id and parent.status == RequestStatus.DRAFT
             )
         return True
 
@@ -123,7 +123,7 @@ class ExpensePermission(BasePermission):
 
         if user.is_admin:
             if method in SAFE_METHODS:
-                return parent.status != RequestStatus.DRAFT.value
+                return parent.status != RequestStatus.DRAFT
             return False
 
         if parent.user_id != user.id:
@@ -132,7 +132,7 @@ class ExpensePermission(BasePermission):
         if method in SAFE_METHODS:
             return True
 
-        if parent.status != RequestStatus.DRAFT.value:
+        if parent.status != RequestStatus.DRAFT:
             return False
 
         return True
