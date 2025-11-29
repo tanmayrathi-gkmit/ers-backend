@@ -1,24 +1,22 @@
 import pytest
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
-
+from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
 
 
-# Auto-enable DB
 @pytest.fixture(autouse=True)
 def enable_db_access_for_all_tests(db):
+    """Automatically enable DB access for all tests."""
     pass
 
 
-# Base API client
 @pytest.fixture
 def api_client():
     return APIClient()
 
 
-# Employee user fixture
 @pytest.fixture
 def employee_user():
     return User.objects.create_user(
@@ -29,7 +27,6 @@ def employee_user():
     )
 
 
-# Admin user fixture
 @pytest.fixture
 def admin_user():
     return User.objects.create_user(
@@ -40,18 +37,28 @@ def admin_user():
     )
 
 
-# Employee authenticated client
 @pytest.fixture
 def auth_client_employee(api_client, employee_user):
     api_client.force_authenticate(employee_user)
-    # DRF stores authenticated user here
     api_client.handler._force_user = employee_user
     return api_client
 
 
-# Admin authenticated client
 @pytest.fixture
 def auth_client_admin(api_client, admin_user):
     api_client.force_authenticate(admin_user)
     api_client.handler._force_user = admin_user
     return api_client
+
+@pytest.fixture
+def admin_token(admin_user):
+    """Return JWT access token for admin."""
+    refresh = RefreshToken.for_user(admin_user)
+    return str(refresh.access_token)
+
+
+@pytest.fixture
+def employee_token(employee_user):
+    """Return JWT access token for employee."""
+    refresh = RefreshToken.for_user(employee_user)
+    return str(refresh.access_token)

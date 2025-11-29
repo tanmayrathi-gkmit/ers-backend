@@ -1,10 +1,10 @@
 from django.conf import settings
 from django.db import models
 
-from reimbursements.common.base import SoftDeleteBaseModel
+from reimbursements.common.base import BaseModel
 
 
-class Request(SoftDeleteBaseModel):
+class Request(BaseModel):
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -30,7 +30,7 @@ class Request(SoftDeleteBaseModel):
         return f"{self.title} ({self.status})"
 
 
-class Expense(SoftDeleteBaseModel):
+class Expense(BaseModel):
 
     request = models.ForeignKey(
         Request,

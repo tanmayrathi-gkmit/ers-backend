@@ -39,42 +39,55 @@ class RequestSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs):
+        errors = {}
+
         instance = getattr(self, "instance", None)
+
         start_date = attrs.get("start_date", getattr(instance, "start_date", None))
         end_date = attrs.get("end_date", getattr(instance, "end_date", None))
+        new_status = attrs.get("status", getattr(instance, "status", None))
 
         if start_date and end_date and start_date > end_date:
-            raise serializers.ValidationError(
-                {"end_date": "end_date must be greater than or equal to start_date."}
+            errors.setdefault("end_date", []).append(
+                "end_date must be greater than or equal to start_date."
             )
 
-        new_status = attrs.get("status", getattr(instance, "status", None))
+        if instance is None and new_status == RequestStatus.SUBMITTED:
+            errors.setdefault("status", []).append(
+                "You must add at least one expense before submitting this request."
+            )
 
         if instance:
             current_status = instance.status
-
             if (
-                current_status == RequestStatus.DRAFT.value
-                and new_status == RequestStatus.SUBMITTED.value
+                current_status == RequestStatus.DRAFT
+                and new_status == RequestStatus.SUBMITTED
             ):
                 if instance.expenses.filter(deleted_at__isnull=True).count() == 0:
                     raise serializers.ValidationError(
-                        "You must add at least one expense before submitting this request."
+                        {
+                            "status": "You must add at least one expense before submitting this request."
+                        }
                     )
 
             if (
-                current_status == RequestStatus.SUBMITTED.value
+                current_status == RequestStatus.SUBMITTED
                 and new_status != current_status
             ):
                 allowed = {
-                    RequestStatus.APPROVED.value,
-                    RequestStatus.REJECTED.value,
-                    RequestStatus.SUBMITTED.value,
+                    RequestStatus.APPROVED,
+                    RequestStatus.REJECTED,
+                    RequestStatus.SUBMITTED,
                 }
                 if new_status not in allowed:
                     raise serializers.ValidationError(
-                        "Submitted requests can only transition to approved or rejected."
+                        {
+                            "status": "Submitted requests can only transition to approved or rejected."
+                        }
                     )
+
+        if errors:
+            raise serializers.ValidationError(errors)
 
         return attrs
 
@@ -107,44 +120,45 @@ class ExpenseSerializer(serializers.ModelSerializer):
         )
         read_only_fields = ("id", "created_at", "updated_at", "request")
 
-    def validate_category(self, value):
-        if value is None:
-            return value
-        value = str(value).lower()
-        allowed = [c.value for c in ExpenseCategory]
-        if value not in allowed:
-            raise serializers.ValidationError(f"Invalid category. Allowed: {allowed}")
-        return value
-
-    def validate_amount(self, value):
-        if value is not None and value <= 0:
-            raise serializers.ValidationError("Amount must be greater than zero.")
-        return value
-
     def validate(self, attrs):
+        errors = {}
+
         parent_request = self.context.get("parent_request") or getattr(
             self.instance, "request", None
         )
+
         if not parent_request:
-            raise serializers.ValidationError("Parent request not found.")
+            raise serializers.ValidationError({"request": "Parent request not found."})
+
+        amount = attrs.get("amount", getattr(self.instance, "amount", None))
+        if amount is not None and amount <= 0:
+            errors.setdefault("amount", []).append("Amount must be greater than zero.")
+
+        category = attrs.get("category", getattr(self.instance, "category", None))
+        if category:
+            category_value = str(category).lower()
+            allowed_categories = [c.value for c in ExpenseCategory]
+            if category_value not in allowed_categories:
+                errors.setdefault("category", []).append(
+                    f"Invalid category. Allowed: {allowed_categories}"
+                )
 
         expense_dt = attrs.get(
             "expense_datetime", getattr(self.instance, "expense_datetime", None)
         )
         if expense_dt:
-            expense_date = expense_dt.date()
-            if not (
-                parent_request.start_date <= expense_date <= parent_request.end_date
-            ):
-                raise serializers.ValidationError(
-                    {
-                        "expense_datetime": "Expense date must be within the request's start and end dates."
-                    }
+            d = expense_dt.date()
+            if not (parent_request.start_date <= d <= parent_request.end_date):
+                errors.setdefault("expense_datetime", []).append(
+                    "Expense date must be within the request's start and end dates."
                 )
 
-        if parent_request.status != RequestStatus.DRAFT.value:
+        if parent_request.status != RequestStatus.DRAFT:
             raise serializers.ValidationError(
-                "Cannot modify expenses once request is submitted."
+                {"status": "Cannot modify expenses once request is submitted."}
             )
+
+        if errors:
+            raise serializers.ValidationError(errors)
 
         return attrs

@@ -1,54 +1,14 @@
-import pytest
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
-from users.models import Role
 
 User = get_user_model()
 
 
-@pytest.fixture
-def api_client():
-    return APIClient()
-
-
-@pytest.fixture
-def admin_user(db):
-    """Superuser automatically gets role='admin' via CustomUserManager."""
-    return User.objects.create_superuser(
-        username="admin1", email="admin1@example.com", password="AdminPass123!"
-    )
-
-
-@pytest.fixture
-def employee_user(db):
-    """Regular employee user."""
-    return User.objects.create_user(
-        username="employee1",
-        email="employee1@example.com",
-        password="EmployeePass123!",
-        role=Role.EMPLOYEE,
-    )
-
-
-@pytest.fixture
-def admin_token(admin_user):
-    refresh = RefreshToken.for_user(admin_user)
-    return str(refresh.access_token)
-
-
-@pytest.fixture
-def employee_token(employee_user):
-    refresh = RefreshToken.for_user(employee_user)
-    return str(refresh.access_token)
-
-
 def test_admin_can_login(api_client, admin_user):
     url = reverse("login")
-    resp = api_client.post(url, {"username": "admin1", "password": "AdminPass123!"})
+    resp = api_client.post(url, {"username": "admin", "password": "admin123"})
     assert resp.status_code == 200
     assert "access" in resp.data
     assert "refresh" in resp.data
@@ -56,9 +16,7 @@ def test_admin_can_login(api_client, admin_user):
 
 def test_employee_can_login(api_client, employee_user):
     url = reverse("login")
-    resp = api_client.post(
-        url, {"username": "employee1", "password": "EmployeePass123!"}
-    )
+    resp = api_client.post(url, {"username": "employee", "password": "pass123"})
     assert resp.status_code == 200
     assert "access" in resp.data
 
@@ -121,17 +79,16 @@ def test_employee_cannot_list_users(api_client, employee_token):
 def test_user_can_change_password(api_client, employee_user, employee_token):
     api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {employee_token}")
 
-    url = reverse("users-change-password")
+    url = reverse("users-change-password", kwargs={"id": employee_user.id})
     resp = api_client.post(
-        url, {"old_password": "EmployeePass123!", "new_password": "NewPass456!"}
+        url, {"old_password": "pass123", "new_password": "NewPass456!"}
     )
-
     assert resp.status_code == 200
 
     api_client.credentials()
     login_url = reverse("login")
     resp = api_client.post(
-        login_url, {"username": "employee1", "password": "NewPass456!"}
+        login_url, {"username": "employee", "password": "NewPass456!"}
     )
     assert resp.status_code == 200
     assert "access" in resp.data
