@@ -10,9 +10,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -24,15 +21,13 @@ jobs:
             set -e
             cd /home/ubuntu/ers-backend
             git config --global --add safe.directory /home/ubuntu/ers-backend
-            if [ -f "venv/bin/activate" ]; then
-              source venv/bin/activate
-            else
-              python3 -m venv venv
-              source venv/bin/activate
-            fi
+            
+            source venv/bin/activate
+            
             git fetch --all
             git reset --hard origin/dev
             pip install -r requirements.txt
+            
             python manage.py migrate --noinput || true
             if pm2 list | grep -q ers_backend; then
               pm2 restart ers_backend
