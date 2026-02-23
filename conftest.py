@@ -50,6 +50,7 @@ def auth_client_admin(api_client, admin_user):
     api_client.handler._force_user = admin_user
     return api_client
 
+
 @pytest.fixture
 def admin_token(admin_user):
     """Return JWT access token for admin."""

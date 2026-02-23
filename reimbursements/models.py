@@ -5,7 +5,6 @@ from reimbursements.common.base import BaseModel
 
 
 class Request(BaseModel):
-
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -31,7 +30,6 @@ class Request(BaseModel):
 
 
 class Expense(BaseModel):
-
     request = models.ForeignKey(
         Request,
         on_delete=models.CASCADE,

@@ -108,9 +108,7 @@ class ExpensePermission(BasePermission):
         if view.action == "create":
             if user.is_admin:
                 return False
-            return (
-                parent.user_id == user.id and parent.status == RequestStatus.DRAFT
-            )
+            return parent.user_id == user.id and parent.status == RequestStatus.DRAFT
         return True
 
     def has_object_permission(self, request, view, obj):

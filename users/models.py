@@ -12,7 +12,6 @@ class Role(StrEnum):
 
 
 class CustomUserManager(UserManager):
-
     def create_superuser(self, username, email=None, password=None, **extra_fields):
         """
         Create and return a superuser with role='admin' automatically.
