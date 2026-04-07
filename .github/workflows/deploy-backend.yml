@@ -1,0 +1,37 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SERVER_IP }}
+          username: ${{ secrets.SERVER_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SERVER_PORT || 22 }}
+          script: |
+            set -e
+            cd /home/ubuntu/ers-backend
+            git config --global --add safe.directory /home/ubuntu/ers-backend
+            
+            source venv/bin/activate
+            
+            git fetch --all
+            git reset --hard origin/dev
+            pip install -r requirements.txt
+            
+            python manage.py migrate --noinput || true
+            if pm2 list | grep -q ers_backend; then
+              pm2 restart ers_backend
+            else
+              pm2 start "gunicorn --workers 3 --bind 0.0.0.0:8000 ers_backend.wsgi" --name ers_backend
+            fi
+            pm2 save
